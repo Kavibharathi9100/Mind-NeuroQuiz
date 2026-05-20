@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}Select Level — {{ category['name'] }} — NeuroQuiz{% endblock %}
+
+{% block extra_css %}
+<style>
+    .level-page {
+        min-height: 90vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 100px 24px;
+        text-align: center;
+    }
+
+    .breadcrumb {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        margin-bottom: 40px;
+        justify-content: center;
+    }
+
+    .breadcrumb a { color: var(--neon-cyan); text-decoration: none; transition: opacity 0.2s; }
+    .breadcrumb a:hover { opacity: 0.7; }
+    .breadcrumb span { color: rgba(255,255,255,0.2); }
+
+    .cat-display {
+        font-size: 4rem;
+        margin-bottom: 16px;
+        filter: drop-shadow(0 0 20px rgba(0,245,255,0.5));
+        animation: float 4s ease-in-out infinite;
+    }
+
+    @keyframes float {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-10px); }
+    }
+
+    .level-page h1 {
+        font-size: clamp(1.8rem, 4vw, 3rem);
+        margin-bottom: 12px;
+        background: linear-gradient(135deg, #fff, var(--neon-cyan));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .level-page p.subtitle {
+        color: var(--text-muted);
+        margin-bottom: 60px;
+        font-size: 0.95rem;
+    }
+
+    .levels-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 24px;
+        width: 100%;
+        max-width: 800px;
+    }
+
+    .level-card {
+        background: var(--dark-card);
+        border-radius: 20px;
+        padding: 40px 24px;
+        text-decoration: none;
+        color: var(--text-primary);
+        transition: all 0.4s ease;
+        position: relative;
+        overflow: hidden;
+        display: block;
+        animation: fadeInUp 0.5s ease both;
+    }
+
+    .level-card::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        transition: opacity 0.4s ease;
+        border-radius: 20px;
+    }
+
+    .level-card.easy {
+        border: 1px solid rgba(0,255,136,0.25);
+        animation-delay: 0.1s;
+    }
+
+    .level-card.easy::before {
+        background: radial-gradient(circle at 50% 120%, rgba(0,255,136,0.12) 0%, transparent 60%);
+    }
+
+    .level-card.medium {
+        border: 1px solid rgba(247,151,30,0.25);
+        animation-delay: 0.2s;
+    }
+
+    .level-card.medium::before {
+        background: radial-gradient(circle at 50% 120%, rgba(247,151,30,0.12) 0%, transparent 60%);
+    }
+
+    .level-card.hard {
+        border: 1px solid rgba(255,0,128,0.25);
+        animation-delay: 0.3s;
+    }
+
+    .level-card.hard::before {
+        background: radial-gradient(circle at 50% 120%, rgba(255,0,128,0.12) 0%, transparent 60%);
+    }
+
+    .level-card.easy:hover {
+        border-color: #00ff88;
+        transform: translateY(-8px);
+        box-shadow: 0 20px 50px rgba(0,255,136,0.2);
+    }
+
+    .level-card.medium:hover {
+        border-color: #f7971e;
+        transform: translateY(-8px);
+        box-shadow: 0 20px 50px rgba(247,151,30,0.2);
+    }
+
+    .level-card.hard:hover {
+        border-color: #ff0080;
+        transform: translateY(-8px);
+        box-shadow: 0 20px 50px rgba(255,0,128,0.2);
+    }
+
+    .level-card:hover::before { opacity: 1; }
+
+    .level-emoji {
+        font-size: 2.5rem;
+        display: block;
+        margin-bottom: 16px;
+        filter: drop-shadow(0 0 10px currentColor);
+    }
+
+    .level-name {
+        font-family: 'Orbitron', monospace;
+        font-size: 1.1rem;
+        font-weight: 700;
+        margin-bottom: 10px;
+        position: relative; z-index: 1;
+    }
+
+    .level-card.easy .level-name { color: #00ff88; }
+    .level-card.medium .level-name { color: #f7971e; }
+    .level-card.hard .level-name { color: #ff0080; }
+
+    .level-desc {
+        font-size: 0.82rem;
+        color: var(--text-muted);
+        line-height: 1.6;
+        position: relative; z-index: 1;
+    }
+
+    .level-stages {
+        font-size: 0.8rem;
+        font-weight: 700;
+        margin-top: 16px;
+        letter-spacing: 1px;
+        position: relative; z-index: 1;
+    }
+
+    .level-card.easy .level-stages { color: rgba(0,255,136,0.7); }
+    .level-card.medium .level-stages { color: rgba(247,151,30,0.7); }
+    .level-card.hard .level-stages { color: rgba(255,0,128,0.7); }
+
+    @media (max-width: 600px) {
+        .levels-grid { grid-template-columns: 1fr; max-width: 320px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="level-page">
+    <div class="breadcrumb fade-in">
+        <a href="/categories">Categories</a>
+        <span>/</span>
+        <span>{{ category['name'] }}</span>
+    </div>
+
+    <div class="cat-display">{{ category['icon'] }}</div>
+    <h1>{{ category['name'] }}</h1>
+    <p class="subtitle">Select your difficulty tier to begin</p>
+
+    <div class="levels-grid">
+        <a href="/quiz/{{ category['id'] }}/easy" class="level-card easy">
+            <span class="level-emoji">🟢</span>
+            <div class="level-name">EASY</div>
+            <p class="level-desc">Foundational concepts and core knowledge. Perfect for getting started.</p>
+            <div class="level-stages">UP TO 50 STAGES</div>
+        </a>
+
+        <a href="/quiz/{{ category['id'] }}/medium" class="level-card medium">
+            <span class="level-emoji">🟡</span>
+            <div class="level-name">MEDIUM</div>
+            <p class="level-desc">Intermediate challenges requiring analytical thinking and depth.</p>
+            <div class="level-stages">UP TO 50 STAGES</div>
+        </a>
+
+        <a href="/quiz/{{ category['id'] }}/hard" class="level-card hard">
+            <span class="level-emoji">🔴</span>
+            <div class="level-name">HARD</div>
+            <p class="level-desc">Expert-level questions for advanced practitioners and researchers.</p>
+            <div class="level-stages">UP TO 50 STAGES</div>
+        </a>
+    </div>
+</div>
+{% endblock %}

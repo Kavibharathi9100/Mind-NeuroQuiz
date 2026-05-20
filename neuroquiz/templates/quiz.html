@@ -1,0 +1,479 @@
+{% extends "base.html" %}
+{% block title %}Quiz — {{ category['name'] }} ({{ level|title }}) — NeuroQuiz{% endblock %}
+
+{% block extra_css %}
+<style>
+    .quiz-wrapper {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 100px 24px 60px;
+    }
+
+    .quiz-container {
+        width: 100%;
+        max-width: 760px;
+    }
+
+    /* Top HUD */
+    .quiz-hud {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 24px;
+        gap: 16px;
+        flex-wrap: wrap;
+        animation: fadeInUp 0.4s ease;
+    }
+
+    .hud-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .hud-cat {
+        font-size: 1.5rem;
+        filter: drop-shadow(0 0 8px rgba(0,245,255,0.5));
+    }
+
+    .hud-info { }
+
+    .hud-cat-name {
+        font-family: 'Orbitron', monospace;
+        font-size: 0.75rem;
+        color: var(--neon-cyan);
+        letter-spacing: 2px;
+    }
+
+    .hud-level {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    {% if level == 'easy' %}
+    .level-color { color: #00ff88; }
+    {% elif level == 'medium' %}
+    .level-color { color: #f7971e; }
+    {% else %}
+    .level-color { color: #ff0080; }
+    {% endif %}
+
+    .hud-score {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(0,245,255,0.05);
+        border: 1px solid rgba(0,245,255,0.15);
+        border-radius: 8px;
+        padding: 8px 16px;
+        font-family: 'Orbitron', monospace;
+        font-size: 0.9rem;
+        color: var(--neon-cyan);
+    }
+
+    /* Progress section */
+    .progress-section {
+        margin-bottom: 32px;
+        animation: fadeInUp 0.4s 0.05s ease both;
+    }
+
+    .progress-meta {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        margin-bottom: 10px;
+    }
+
+    .stage-counter {
+        font-family: 'Orbitron', monospace;
+        font-size: 0.9rem;
+        color: var(--text-primary);
+    }
+
+    /* Question card */
+    .question-card {
+        background: var(--dark-card);
+        border: 1px solid rgba(0,245,255,0.12);
+        border-radius: 20px;
+        padding: 40px;
+        margin-bottom: 24px;
+        position: relative;
+        overflow: hidden;
+        animation: fadeInUp 0.4s 0.1s ease both;
+        transition: all 0.3s ease;
+    }
+
+    .question-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 2px;
+        {% if level == 'easy' %}
+        background: linear-gradient(90deg, #00ff88, transparent);
+        {% elif level == 'medium' %}
+        background: linear-gradient(90deg, #f7971e, transparent);
+        {% else %}
+        background: linear-gradient(90deg, #ff0080, transparent);
+        {% endif %}
+    }
+
+    .question-num {
+        font-family: 'Orbitron', monospace;
+        font-size: 0.7rem;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        margin-bottom: 16px;
+    }
+
+    .question-text {
+        font-size: 1.2rem;
+        font-weight: 600;
+        line-height: 1.65;
+        color: var(--text-primary);
+        min-height: 60px;
+    }
+
+    /* Options */
+    .options-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+        animation: fadeInUp 0.4s 0.15s ease both;
+    }
+
+    .option-btn {
+        background: var(--dark-surface);
+        border: 1px solid rgba(255,255,255,0.08);
+        border-radius: 12px;
+        padding: 20px;
+        text-align: left;
+        cursor: pointer;
+        font-family: 'Exo 2', sans-serif;
+        font-size: 0.95rem;
+        color: var(--text-primary);
+        transition: all 0.25s ease;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .option-letter {
+        width: 30px; height: 30px;
+        border-radius: 50%;
+        background: rgba(0,245,255,0.08);
+        border: 1px solid rgba(0,245,255,0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Orbitron', monospace;
+        font-size: 0.7rem;
+        font-weight: 700;
+        color: var(--neon-cyan);
+        flex-shrink: 0;
+        transition: all 0.25s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+        border-color: var(--neon-cyan);
+        background: rgba(0,245,255,0.05);
+        transform: translateX(4px);
+    }
+
+    .option-btn:hover:not(:disabled) .option-letter {
+        background: var(--neon-cyan);
+        color: var(--dark-bg);
+    }
+
+    .option-btn.correct {
+        border-color: #00ff88;
+        background: rgba(0,255,136,0.08);
+        color: #00ff88;
+    }
+
+    .option-btn.correct .option-letter {
+        background: #00ff88;
+        color: var(--dark-bg);
+        border-color: #00ff88;
+    }
+
+    .option-btn.wrong {
+        border-color: #ff0080;
+        background: rgba(255,0,128,0.08);
+        color: var(--text-muted);
+    }
+
+    .option-btn.wrong .option-letter {
+        background: rgba(255,0,128,0.2);
+        border-color: #ff0080;
+        color: #ff0080;
+    }
+
+    .option-btn:disabled { cursor: not-allowed; }
+
+    /* Feedback panel */
+    .feedback-panel {
+        background: var(--dark-card);
+        border-radius: 16px;
+        padding: 24px 28px;
+        margin-top: 16px;
+        display: none;
+        animation: feedbackSlide 0.3s ease;
+        border-left: 4px solid transparent;
+    }
+
+    @keyframes feedbackSlide {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .feedback-panel.correct-feedback {
+        border-left-color: #00ff88;
+        background: rgba(0,255,136,0.05);
+        display: block;
+    }
+
+    .feedback-panel.wrong-feedback {
+        border-left-color: #ff0080;
+        background: rgba(255,0,128,0.05);
+        display: block;
+    }
+
+    .feedback-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-family: 'Orbitron', monospace;
+        font-size: 0.85rem;
+        font-weight: 700;
+        margin-bottom: 10px;
+    }
+
+    .feedback-panel.correct-feedback .feedback-header { color: #00ff88; }
+    .feedback-panel.wrong-feedback .feedback-header { color: #ff0080; }
+
+    .feedback-explanation {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+        line-height: 1.6;
+    }
+
+    /* Controls */
+    .quiz-controls {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 24px;
+        animation: fadeInUp 0.4s 0.2s ease both;
+    }
+
+    #nextBtn {
+        display: none;
+        background: linear-gradient(135deg, rgba(0,245,255,0.15), rgba(191,0,255,0.15));
+        border: 1px solid var(--neon-cyan);
+        border-radius: 10px;
+        padding: 14px 36px;
+        color: var(--neon-cyan);
+        font-family: 'Orbitron', monospace;
+        font-size: 0.85rem;
+        font-weight: 700;
+        letter-spacing: 2px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    #nextBtn:hover {
+        box-shadow: 0 0 30px rgba(0,245,255,0.3);
+        transform: translateY(-2px);
+        color: #fff;
+    }
+
+    /* Loading state */
+    .loading-pulse {
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+        padding: 40px;
+    }
+
+    .loading-pulse span {
+        width: 10px; height: 10px;
+        background: var(--neon-cyan);
+        border-radius: 50%;
+        animation: loadBounce 1.2s ease-in-out infinite;
+        box-shadow: 0 0 10px var(--neon-cyan);
+    }
+
+    .loading-pulse span:nth-child(2) { animation-delay: 0.2s; }
+    .loading-pulse span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes loadBounce {
+        0%, 80%, 100% { transform: scale(0.8); opacity: 0.5; }
+        40% { transform: scale(1.2); opacity: 1; }
+    }
+
+    @media (max-width: 600px) {
+        .options-grid { grid-template-columns: 1fr; }
+        .question-card { padding: 28px 24px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="quiz-wrapper">
+    <div class="quiz-container">
+        <!-- HUD -->
+        <div class="quiz-hud">
+            <div class="hud-left">
+                <span class="hud-cat">{{ category['icon'] }}</span>
+                <div class="hud-info">
+                    <div class="hud-cat-name">{{ category['name'] }}</div>
+                    <div class="hud-level">Difficulty: <span class="level-color">{{ level|upper }}</span></div>
+                </div>
+            </div>
+            <div class="hud-score">
+                ⚡ Score: <span id="scoreDisplay">0</span>
+            </div>
+        </div>
+
+        <!-- Progress -->
+        <div class="progress-section">
+            <div class="progress-meta">
+                <span class="stage-counter">Stage <span id="stageNum">1</span> / <span id="totalNum">{{ total }}</span></span>
+                <span id="pctDisplay">0%</span>
+            </div>
+            <div class="progress-bar-container">
+                <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+            </div>
+        </div>
+
+        <!-- Question Card -->
+        <div class="question-card">
+            <div class="question-num" id="questionNum">QUESTION 01</div>
+            <div class="question-text" id="questionText">
+                <div class="loading-pulse"><span></span><span></span><span></span></div>
+            </div>
+        </div>
+
+        <!-- Options -->
+        <div class="options-grid" id="optionsGrid"></div>
+
+        <!-- Feedback -->
+        <div class="feedback-panel" id="feedbackPanel">
+            <div class="feedback-header" id="feedbackHeader"></div>
+            <div class="feedback-explanation" id="feedbackExplanation"></div>
+        </div>
+
+        <!-- Controls -->
+        <div class="quiz-controls">
+            <button id="nextBtn" onclick="loadQuestion()">NEXT →</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const letters = ['A', 'B', 'C', 'D'];
+    let answered = false;
+    let totalQuestions = {{ total }};
+
+    function loadQuestion() {
+        answered = false;
+        document.getElementById('nextBtn').style.display = 'none';
+        document.getElementById('feedbackPanel').className = 'feedback-panel';
+        document.getElementById('optionsGrid').innerHTML = '';
+        document.getElementById('questionText').innerHTML = '<div class="loading-pulse"><span></span><span></span><span></span></div>';
+
+        fetch('/api/question')
+            .then(r => r.json())
+            .then(data => {
+                if (data.done) {
+                    window.location.href = '/result';
+                    return;
+                }
+
+                const stage = data.stage;
+                const total = data.total;
+                const pct = Math.round((stage - 1) / total * 100);
+
+                document.getElementById('stageNum').textContent = stage;
+                document.getElementById('totalNum').textContent = total;
+                document.getElementById('progressFill').style.width = pct + '%';
+                document.getElementById('pctDisplay').textContent = pct + '%';
+                document.getElementById('questionNum').textContent = 'QUESTION ' + String(stage).padStart(2, '0');
+                document.getElementById('questionText').textContent = data.question;
+                document.getElementById('scoreDisplay').textContent = data.score;
+                totalQuestions = total;
+
+                const grid = document.getElementById('optionsGrid');
+                grid.innerHTML = '';
+                data.options.forEach((opt, i) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'option-btn';
+                    btn.innerHTML = `<span class="option-letter">${letters[i]}</span>${opt}`;
+                    btn.onclick = () => selectAnswer(opt, btn);
+                    grid.appendChild(btn);
+                });
+            });
+    }
+
+    function selectAnswer(answer, btn) {
+        if (answered) return;
+        answered = true;
+
+        const allBtns = document.querySelectorAll('.option-btn');
+        allBtns.forEach(b => b.disabled = true);
+
+        fetch('/api/answer', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ answer: answer })
+        })
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('scoreDisplay').textContent = data.score;
+
+            allBtns.forEach(b => {
+                const btnText = b.textContent.substring(1).trim();
+                if (btnText === data.correct_answer) {
+                    b.classList.add('correct');
+                } else if (b === btn && !data.correct) {
+                    b.classList.add('wrong');
+                }
+            });
+
+            const panel = document.getElementById('feedbackPanel');
+            const header = document.getElementById('feedbackHeader');
+            const explanation = document.getElementById('feedbackExplanation');
+
+            if (data.correct) {
+                panel.className = 'feedback-panel correct-feedback';
+                header.textContent = '✓ Correct!';
+            } else {
+                panel.className = 'feedback-panel wrong-feedback';
+                header.textContent = '✗ Incorrect — Correct: ' + data.correct_answer;
+            }
+
+            explanation.textContent = data.explanation || '';
+            document.getElementById('nextBtn').style.display = 'inline-block';
+
+            // Update progress
+            const stageNum = parseInt(document.getElementById('stageNum').textContent);
+            const total = parseInt(document.getElementById('totalNum').textContent);
+            const pct = Math.round(stageNum / total * 100);
+            document.getElementById('progressFill').style.width = pct + '%';
+            document.getElementById('pctDisplay').textContent = pct + '%';
+        });
+    }
+
+    loadQuestion();
+</script>
+{% endblock %}

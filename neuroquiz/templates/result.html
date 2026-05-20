@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% block title %}Results — NeuroQuiz{% endblock %}
+
+{% block extra_css %}
+<style>
+    .result-page {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 100px 24px 60px;
+        text-align: center;
+    }
+
+    .result-ring {
+        position: relative;
+        width: 220px;
+        height: 220px;
+        margin: 0 auto 40px;
+    }
+
+    .result-ring svg {
+        transform: rotate(-90deg);
+        width: 100%; height: 100%;
+    }
+
+    .ring-track {
+        fill: none;
+        stroke: rgba(255,255,255,0.05);
+        stroke-width: 8;
+    }
+
+    .ring-progress {
+        fill: none;
+        stroke-width: 8;
+        stroke-linecap: round;
+        transition: stroke-dashoffset 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+        {% if pct >= 80 %}
+        stroke: #00ff88;
+        filter: drop-shadow(0 0 8px #00ff88);
+        {% elif pct >= 50 %}
+        stroke: #f7971e;
+        filter: drop-shadow(0 0 8px #f7971e);
+        {% else %}
+        stroke: #ff0080;
+        filter: drop-shadow(0 0 8px #ff0080);
+        {% endif %}
+    }
+
+    .ring-center {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .ring-pct {
+        font-family: 'Orbitron', monospace;
+        font-size: 3rem;
+        font-weight: 900;
+        {% if pct >= 80 %}
+        color: #00ff88;
+        text-shadow: 0 0 20px #00ff88;
+        {% elif pct >= 50 %}
+        color: #f7971e;
+        text-shadow: 0 0 20px #f7971e;
+        {% else %}
+        color: #ff0080;
+        text-shadow: 0 0 20px #ff0080;
+        {% endif %}
+    }
+
+    .ring-label {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin-top: 4px;
+    }
+
+    .result-title {
+        font-size: clamp(1.5rem, 4vw, 2.5rem);
+        margin-bottom: 12px;
+        background: linear-gradient(135deg, #fff, var(--neon-cyan));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .result-subtitle {
+        color: var(--text-muted);
+        font-size: 1rem;
+        margin-bottom: 40px;
+    }
+
+    .score-breakdown {
+        display: flex;
+        gap: 24px;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-bottom: 48px;
+    }
+
+    .score-stat {
+        background: var(--dark-card);
+        border: 1px solid rgba(0,245,255,0.12);
+        border-radius: 16px;
+        padding: 24px 32px;
+        min-width: 140px;
+    }
+
+    .score-stat-value {
+        font-family: 'Orbitron', monospace;
+        font-size: 2rem;
+        font-weight: 900;
+        color: var(--neon-cyan);
+        display: block;
+    }
+
+    .score-stat-label {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        margin-top: 6px;
+    }
+
+    .result-actions {
+        display: flex;
+        gap: 14px;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .performance-bar {
+        width: 100%;
+        max-width: 400px;
+        margin: 0 auto 40px;
+    }
+
+    .perf-label {
+        font-family: 'Orbitron', monospace;
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        margin-bottom: 8px;
+        display: flex;
+        justify-content: space-between;
+    }
+
+    .message-banner {
+        background: var(--dark-card);
+        border-radius: 16px;
+        padding: 20px 32px;
+        margin-bottom: 40px;
+        max-width: 480px;
+        font-size: 0.95rem;
+        color: var(--text-muted);
+        line-height: 1.6;
+        border: 1px solid rgba(0,245,255,0.1);
+    }
+
+    .message-banner strong {
+        {% if pct >= 80 %}
+        color: #00ff88;
+        {% elif pct >= 50 %}
+        color: #f7971e;
+        {% else %}
+        color: #ff0080;
+        {% endif %}
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="result-page">
+    <p class="section-title fade-in">// Session Complete</p>
+
+    <div class="result-ring fade-in">
+        <svg viewBox="0 0 100 100">
+            <circle class="ring-track" cx="50" cy="50" r="42"/>
+            <circle class="ring-progress" cx="50" cy="50" r="42"
+                stroke-dasharray="263.8"
+                stroke-dashoffset="{{ 263.8 - (263.8 * pct / 100) }}"
+                id="ringProgress"/>
+        </svg>
+        <div class="ring-center">
+            <span class="ring-pct">{{ pct }}%</span>
+            <span class="ring-label">Score</span>
+        </div>
+    </div>
+
+    <h1 class="result-title fade-in-delay-1">
+        {% if pct >= 80 %}🏆 Excellent Work!
+        {% elif pct >= 60 %}⚡ Good Performance!
+        {% elif pct >= 40 %}💡 Keep Practicing!
+        {% else %}🔁 Try Again!
+        {% endif %}
+    </h1>
+
+    <div class="message-banner fade-in-delay-1">
+        You scored <strong>{{ score }} out of {{ total }}</strong> on
+        <strong>{{ category['name'] if category else 'the quiz' }}</strong>
+        at <strong>{{ level|title }}</strong> difficulty.
+    </div>
+
+    <div class="score-breakdown fade-in-delay-2">
+        <div class="score-stat">
+            <span class="score-stat-value">{{ score }}</span>
+            <div class="score-stat-label">Correct</div>
+        </div>
+        <div class="score-stat">
+            <span class="score-stat-value">{{ total - score }}</span>
+            <div class="score-stat-label">Incorrect</div>
+        </div>
+        <div class="score-stat">
+            <span class="score-stat-value">{{ total }}</span>
+            <div class="score-stat-label">Total</div>
+        </div>
+    </div>
+
+    <div class="result-actions fade-in-delay-3">
+        {% if category %}
+        <a href="/quiz/{{ category['id'] }}/{{ level }}" class="btn-primary">↺ Retry</a>
+        <a href="/levels/{{ category['id'] }}" class="btn-secondary">Change Level</a>
+        {% endif %}
+        <a href="/categories" class="btn-secondary">All Categories</a>
+        <a href="/leaderboard" class="btn-secondary">🏆 Leaderboard</a>
+    </div>
+</div>
+{% endblock %}
